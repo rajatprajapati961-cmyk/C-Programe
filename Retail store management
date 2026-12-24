@@ -1,0 +1,428 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define MAX_PRODUCTS 100
+#define PRODUCT_FILE "products.dat"
+#define SALES_FILE "sales.dat"
+
+struct Product
+{
+    int id;
+    char name[50];
+    float price;
+    int quantity;
+};
+
+struct Sale
+{
+    float amount;
+};
+
+struct Product products[MAX_PRODUCTS];
+int count = 0;
+
+// Function declarations
+void loadProducts();
+void saveProducts();
+void addProduct();
+void viewProducts();
+void searchProduct();
+void updateProduct();
+void deleteProduct();
+void generateBill();
+void salesReport();
+
+// Load products from file
+void loadProducts()
+{
+    FILE *fp = fopen(PRODUCT_FILE, "rb");
+
+    if (fp == NULL)
+        return;
+
+    count = 0;
+
+    while (count < MAX_PRODUCTS &&
+           fread(&products[count], sizeof(struct Product), 1, fp) == 1)
+    {
+        count++;
+    }
+
+    fclose(fp);
+}
+
+// Save products to file
+void saveProducts()
+{
+    FILE *fp = fopen(PRODUCT_FILE, "wb");
+
+    if (fp == NULL)
+    {
+        printf("\nError saving products!\n");
+        return;
+    }
+
+    fwrite(products, sizeof(struct Product), count, fp);
+
+    fclose(fp);
+}
+
+// Add product
+void addProduct()
+{
+    if (count >= MAX_PRODUCTS)
+    {
+        printf("\nProduct storage is full!\n");
+        return;
+    }
+
+    struct Product p;
+
+    printf("\nEnter Product ID: ");
+    if (scanf("%d", &p.id) != 1) return;
+
+    for (int i = 0; i < count; i++)
+    {
+        if (products[i].id == p.id)
+        {
+            printf("\nProduct ID already exists!\n");
+            return;
+        }
+    }
+
+    printf("Enter Product Name: ");
+    scanf(" %49[^\n]", p.name);
+
+    printf("Enter Product Price: ");
+    if (scanf("%f", &p.price) != 1 || p.price < 0)
+    {
+        printf("\nInvalid price!\n");
+        return;
+    }
+
+    printf("Enter Product Quantity: ");
+    if (scanf("%d", &p.quantity) != 1 || p.quantity < 0)
+    {
+        printf("\nInvalid quantity!\n");
+        return;
+    }
+
+    products[count] = p;
+    count++;
+
+    saveProducts();
+
+    printf("\nProduct Added Successfully!\n");
+}
+
+// View products
+void viewProducts()
+{
+    if (count == 0)
+    {
+        printf("\nNo Products Available!\n");
+        return;
+    }
+
+    printf("\n========== PRODUCT LIST ==========\n");
+    printf("%-10s %-20s %-12s %-10s\n",
+           "ID", "NAME", "PRICE", "STOCK");
+
+    for (int i = 0; i < count; i++)
+    {
+        printf("%-10d %-20s %-12.2f %-10d\n",
+               products[i].id,
+               products[i].name,
+               products[i].price,
+               products[i].quantity);
+    }
+}
+
+// Search product
+void searchProduct()
+{
+    int id, found = 0;
+
+    printf("\nEnter Product ID: ");
+    if (scanf("%d", &id) != 1) return;
+
+    for (int i = 0; i < count; i++)
+    {
+        if (products[i].id == id)
+        {
+            printf("\nProduct Found!\n");
+            printf("ID: %d\n", products[i].id);
+            printf("Name: %s\n", products[i].name);
+            printf("Price: %.2f\n", products[i].price);
+            printf("Stock: %d\n", products[i].quantity);
+
+            found = 1;
+            break;
+        }
+    }
+
+    if (!found)
+        printf("\nProduct Not Found!\n");
+}
+
+// Update product
+void updateProduct()
+{
+    int id, found = 0;
+
+    printf("\nEnter Product ID to Update: ");
+    if (scanf("%d", &id) != 1) return;
+
+    for (int i = 0; i < count; i++)
+    {
+        if (products[i].id == id)
+        {
+            printf("\nEnter New Price: ");
+            if (scanf("%f", &products[i].price) != 1 ||
+                products[i].price < 0)
+            {
+                printf("\nInvalid price!\n");
+                return;
+            }
+
+            printf("Enter New Quantity: ");
+            if (scanf("%d", &products[i].quantity) != 1 ||
+                products[i].quantity < 0)
+            {
+                printf("\nInvalid quantity!\n");
+                return;
+            }
+
+            saveProducts();
+
+            printf("\nProduct Updated Successfully!\n");
+            found = 1;
+            break;
+        }
+    }
+
+    if (!found)
+        printf("\nProduct Not Found!\n");
+}
+
+// Delete product
+void deleteProduct()
+{
+    int id, found = 0;
+
+    printf("\nEnter Product ID to Delete: ");
+    if (scanf("%d", &id) != 1) return;
+
+    for (int i = 0; i < count; i++)
+    {
+        if (products[i].id == id)
+        {
+            for (int j = i; j < count - 1; j++)
+            {
+                products[j] = products[j + 1];
+            }
+
+            count--;
+            saveProducts();
+
+            printf("\nProduct Deleted Successfully!\n");
+            found = 1;
+            break;
+        }
+    }
+
+    if (!found)
+        printf("\nProduct Not Found!\n");
+}
+
+// Generate bill
+void generateBill()
+{
+    int id, quantity;
+    int found = 0;
+    float total = 0;
+
+    char another;
+
+    FILE *fp = fopen(SALES_FILE, "ab");
+
+    if (fp == NULL)
+    {
+        printf("\nUnable to open sales file!\n");
+        return;
+    }
+
+    printf("\n========== CUSTOMER BILL ==========\n");
+
+    do
+    {
+        printf("\nEnter Product ID: ");
+        if (scanf("%d", &id) != 1) break;
+
+        found = 0;
+
+        for (int i = 0; i < count; i++)
+        {
+            if (products[i].id == id)
+            {
+                found = 1;
+
+                printf("Product: %s\n", products[i].name);
+                printf("Available Stock: %d\n",
+                       products[i].quantity);
+
+                printf("Enter Quantity: ");
+                if (scanf("%d", &quantity) != 1)
+                {
+                    found = 0;
+                    break;
+                }
+
+                if (quantity <= 0 ||
+                    quantity > products[i].quantity)
+                {
+                    printf("\nInvalid or insufficient stock!\n");
+                    found = 0;
+                    break;
+                }
+
+                float amount = products[i].price * quantity;
+
+                total += amount;
+                products[i].quantity -= quantity;
+
+                printf("Amount: %.2f\n", amount);
+                break;
+            }
+        }
+
+        if (!found)
+            printf("\nProduct Not Found or Invalid Quantity!\n");
+
+        printf("\nAdd Another Product? (y/n): ");
+        scanf(" %c", &another);
+
+    } while (another == 'y' || another == 'Y');
+
+    if (total > 0)
+    {
+        struct Sale sale;
+        sale.amount = total;
+
+        fwrite(&sale, sizeof(struct Sale), 1, fp);
+
+        printf("\n--------------------------------\n");
+        printf("TOTAL BILL: Rs. %.2f\n", total);
+        printf("--------------------------------\n");
+
+        saveProducts();
+    }
+    else
+    {
+        printf("\nNo purchase made.\n");
+    }
+
+    fclose(fp);
+}
+
+// Sales report
+void salesReport()
+{
+    FILE *fp = fopen(SALES_FILE, "rb");
+
+    if (fp == NULL)
+    {
+        printf("\nNo Sales Record Available!\n");
+        return;
+    }
+
+    struct Sale sale;
+    float totalSales = 0;
+    int transactions = 0;
+
+    while (fread(&sale, sizeof(struct Sale), 1, fp) == 1)
+    {
+        totalSales += sale.amount;
+        transactions++;
+    }
+
+    fclose(fp);
+
+    printf("\n========== SALES REPORT ==========\n");
+    printf("Total Transactions: %d\n", transactions);
+    printf("Total Sales: Rs. %.2f\n", totalSales);
+}
+
+// Main function
+int main()
+{
+    int choice;
+
+    loadProducts();
+
+    do
+    {
+        printf("\n====================================\n");
+        printf("       RETAIL STORE MANAGEMENT\n");
+        printf("====================================\n");
+
+        printf("1. Add Product\n");
+        printf("2. View Products\n");
+        printf("3. Search Product\n");
+        printf("4. Update Product\n");
+        printf("5. Delete Product\n");
+        printf("6. Generate Bill\n");
+        printf("7. Sales Report\n");
+        printf("0. Exit\n");
+
+        printf("\nEnter Your Choice: ");
+
+        if (scanf("%d", &choice) != 1)
+        {
+            printf("\nInvalid input! Restart the program.\n");
+            break;
+        }
+
+        switch (choice)
+        {
+            case 1:
+                addProduct();
+                break;
+
+            case 2:
+                viewProducts();
+                break;
+
+            case 3:
+                searchProduct();
+                break;
+
+            case 4:
+                updateProduct();
+                break;
+
+            case 5:
+                deleteProduct();
+                break;
+
+            case 6:
+                generateBill();
+                break;
+
+            case 7:
+                salesReport();
+                break;
+
+            case 0:
+                printf("\nThank You For Using Our System!\n");
+                break;
+
+            default:
+                printf("\nInvalid Choice! Try Again.\n");
+        }
+
+    } while (choice != 0);
+
+    return 0;
+}
