@@ -1,0 +1,22 @@
+#include <stdio.h>
+void printstring(char arr []);
+
+/// @brief 
+/// @return 
+int main()
+{  
+    char firstname[]= "Rajat";
+    char lastname[]= "Prajapati";
+
+    printstring(firstname);
+    printstring(lastname);
+
+    return 0;
+}
+
+void printstring(char arr []){
+    for (int i=0; arr[i] !='\0'; i++){
+        printf("%c",arr[i]);
+    }
+}
+ 
