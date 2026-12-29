@@ -1,0 +1,14 @@
+# include <stdio.h>
+# include <string.h>
+void printstring(char arr[]);
+int countlenght(char arr[]);
+
+int main() {
+
+  char firststr[100]="hello ";
+  char secondstr[]="world";
+  strcat(firststr,secondstr);
+  puts(firststr);
+
+  return 0;
+}
